@@ -62,7 +62,7 @@ private struct HUDContentView: View {
                     Text(String(format: "%d:%02d", elapsed / 60, elapsed % 60))
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.9))
-                    Text("⇧ 入力のみ")
+                    Text("⇪ 送信 · ⇧ 編集")
                         .font(.system(size: 10, weight: .medium))
                         .foregroundColor(.white.opacity(0.45))
                 }

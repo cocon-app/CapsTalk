@@ -209,7 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         let shiftHeld = forceInputOnly || NSEvent.modifierFlags.contains(.shift)
         let mode: AutoSendMode = shiftHeld ? .inputOnly : settings.autoSendMode
-        let doneLabel = (mode == .inputOnly) ? "入力" : "送信"
+        let doneLabel = (mode == .inputOnly) ? "編集" : "送信"
 
         switch settings.speechBackend {
         case .whisperKit:
@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let hintItem = NSMenuItem(title: "Shift: 送信せず入力のみ", action: nil, keyEquivalent: "")
+        let hintItem = NSMenuItem(title: "⇪ Caps: 送信  /  ⇧ Shift: 編集", action: nil, keyEquivalent: "")
         hintItem.isEnabled = false
         menu.addItem(hintItem)
 
