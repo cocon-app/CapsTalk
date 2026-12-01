@@ -5,6 +5,7 @@ ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 APP_NAME="CapsTalk"
 DIST_DIR="$ROOT_DIR/dist"
 APP_BUNDLE="$DIST_DIR/$APP_NAME.app"
+ENTITLEMENTS="$ROOT_DIR/Resources/CapsTalk.entitlements"
 
 echo "Building $APP_NAME (release)..."
 cd "$ROOT_DIR"
@@ -22,10 +23,21 @@ if [ -f "$ROOT_DIR/Resources/AppIcon.icns" ]; then
   cp "$ROOT_DIR/Resources/AppIcon.icns" "$APP_BUNDLE/Contents/Resources/AppIcon.icns"
 fi
 
-SIGN_IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development:/{print $2; exit}')"
-if [ -n "$SIGN_IDENTITY" ]; then
-  echo "Signing $APP_BUNDLE with: $SIGN_IDENTITY"
-  codesign --force --deep --sign "$SIGN_IDENTITY" "$APP_BUNDLE"
+# Prefer explicit SIGN_IDENTITY, else Developer ID Application (for distribution), else Apple Development
+IDENTITY="${SIGN_IDENTITY:-}"
+if [ -z "$IDENTITY" ]; then
+  IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/{print $2; exit}')"
+fi
+if [ -z "$IDENTITY" ]; then
+  IDENTITY="$(security find-identity -v -p codesigning | awk -F'"' '/Apple Development:/{print $2; exit}')"
+fi
+
+if [[ "$IDENTITY" == Developer\ ID\ Application:* ]]; then
+  echo "Signing $APP_BUNDLE with hardened runtime ($IDENTITY)..."
+  codesign --force --deep --options runtime --timestamp --entitlements "$ENTITLEMENTS" --sign "$IDENTITY" "$APP_BUNDLE"
+elif [ -n "$IDENTITY" ]; then
+  echo "Signing $APP_BUNDLE with: $IDENTITY"
+  codesign --force --deep --sign "$IDENTITY" "$APP_BUNDLE"
 else
   echo "Signing $APP_BUNDLE (ad-hoc)..."
   codesign --force --deep --sign - "$APP_BUNDLE"

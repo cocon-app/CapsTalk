@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CapsTalk — Caps Lock をバイブコーディング専用トランシーバーに。</title>
+  <meta name="description" content="MacBook の Caps Lock を押して話し、離す／もう一度押すと 100% ローカル AI で文字起こしして自動送信。Shift で編集モード。完全無料・OSS の macOS アプリ。" />
+  <link rel="icon" type="image/png" href="./icon-preview.png" />
+
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CapsTalk — Caps + Push-to-Talk for macOS" />
+  <meta property="og:description" content="Turn your MacBook's Caps Lock into a walkie-talkie button with physical green LED sync and offline WhisperKit AI." />
+  <meta property="og:image" content="./icon-preview.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+
+  <style>
+    :root {
+      --bg: #080a0d;
+      --surface: #11151b;
+      --surface-2: #171c24;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f6fa;
+      --muted: #9aa4b2;
+      --green: #38eb73;
+      --green-soft: rgba(56, 235, 115, 0.14);
+      --cyan: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Hiragino Sans", "Noto Sans JP", sans-serif;
+      background: radial-gradient(900px 420px at 50% -8%, rgba(56, 235, 115, 0.12), transparent 60%), var(--bg);
+      color: var(--text);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 22px 0;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 17px;
+      letter-spacing: -0.02em;
+    }
+    .brand img {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lang-btn, .gh-link {
+      font-size: 13px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      transition: 0.18s ease;
+    }
+    .lang-btn:hover, .gh-link:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    /* Hero */
+    .hero {
+      text-align: center;
+      padding: 44px 0 36px;
+    }
+    .badge-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      border: 1px solid rgba(56, 235, 115, 0.3);
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 22px;
+    }
+    .badge-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    h1 {
+      font-size: clamp(32px, 5vw, 54px);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+      font-weight: 800;
+      margin-bottom: 18px;
+    }
+    .accent {
+      background: linear-gradient(120deg, #ffffff 30%, var(--green) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .subtitle {
+      max-width: 620px;
+      margin: 0 auto 30px;
+      color: var(--muted);
+      font-size: 16px;
+    }
+    .cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 13px 26px;
+      border-radius: 12px;
+      background: var(--green);
+      color: #041309;
+      font-weight: 700;
+      font-size: 15px;
+      box-shadow: 0 8px 28px rgba(56, 235, 115, 0.28);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 12px 34px rgba(56, 235, 115, 0.4);
+    }
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 600;
+      font-size: 15px;
+      transition: 0.16s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--surface-2);
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+    .meta-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Interactive Demo Card */
+    .demo-wrap {
+      margin: 34px auto 64px;
+      background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55);
+    }
+    .demo-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .demo-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .keycap-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 11px 20px;
+      border-radius: 12px;
+      background: #1a2029;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 4px 0 #0a0c10;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+      user-select: none;
+      transition: 0.12s ease;
+    }
+    .keycap-btn.active {
+      transform: translateY(2px);
+      box-shadow: 0 2px 0 #0a0c10, 0 0 24px rgba(56, 235, 115, 0.25);
+      border-color: rgba(56, 235, 115, 0.65);
+    }
+    .led {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #333b48;
+      transition: 0.15s ease;
+    }
+    .keycap-btn.active .led {
+      background: var(--green);
+      box-shadow: 0 0 10px var(--green);
+    }
+    .shift-btn {
+      padding: 9px 15px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+    .shift-btn:hover:not(:disabled) {
+      color: var(--text);
+      border-color: rgba(255,255,255,0.24);
+    }
+    .shift-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .mock-screen {
+      background: #06080a;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 14px;
+      padding: 18px;
+      min-height: 170px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+    .chat-bubble {
+      align-self: flex-end;
+      background: #1b222c;
+      border: 1px solid rgba(255,255,255,0.07);
+      padding: 10px 14px;
+      border-radius: 12px;
+      font-size: 14px;
+      max-width: 85%;
+      display: none;
+    }
+    .chat-box {
+      background: #0f1318;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 14px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .pill-stage {
+      display: flex;
+      justify-content: center;
+      min-height: 36px;
+      align-items: center;
+    }
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.9);
+      border: 1px solid rgba(56, 235, 115, 0.55);
+      box-shadow: 0 6px 20px rgba(56, 235, 115, 0.18);
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .wave {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      height: 18px;
+    }
+    .wave span {
+      width: 3px;
+      border-radius: 99px;
+      background: var(--green);
+      transition: height 80ms ease;
+    }
+
+    /* Features Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+      margin-bottom: 64px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .card-icon {
+      font-size: 22px;
+      margin-bottom: 10px;
+    }
+    .card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .card p {
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 28px 0 44px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .footer-links {
+      display: flex;
+      gap: 18px;
+    }
+    .footer-links a:hover { color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <img src="./icon-preview.png" alt="CapsTalk">
+        <span>CapsTalk</span>
+      </div>
+      <div class="nav-actions">
+        <a class="gh-link" href="https://github.com/cocon-app/CapsTalk" target="_blank" rel="noopener">⭐️ GitHub</a>
+        <button id="lang-toggle" class="lang-btn">English</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="badge-row">
+        <span class="badge-dot"></span>
+        <span data-i18n="badge">macOS 14+ · 無料・オープンソース・完全オフライン</span>
+      </div>
+      <h1>
+        <span class="accent" data-i18n="heroTitle">Caps Lock を、AI への<br>物理トランシーバーに。</span>
+      </h1>
+      <p class="subtitle" data-i18n="heroSub">
+        押して話す。離す（もう一度押す）だけでローカル AI が文字起こし＆自動送信。
+        バイブコーディングのための、一番気持ちいい音声入力アプリ。
+      </p>
+      <div class="cta-row">
+        <a class="btn-primary" href="https://github.com/cocon-app/CapsTalk/releases/latest/download/CapsTalk.dmg">
+          <span>Download CapsTalk.dmg</span>
+        </a>
+        <a class="btn-secondary" href="https://github.com/cocon-app/CapsTalk" target="_blank" rel="noopener">
+          <span data-i18n="ctaGh">GitHub でソースを見る</span>
+        </a>
+      </div>
+      <p class="meta-note" data-i18n="meta">Apple Silicon 推奨 · WhisperKit ローカル認識 · APIキー / サブスク不要</p>
+    </section>
+
+    <section class="demo-wrap">
+      <div class="demo-top">
+        <span class="demo-label" data-i18n="demoPrompt">下のボタンを押して体験してみてください：</span>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <button id="demo-caps" class="keycap-btn">
+            <span class="led"></span>
+            <span>Caps Lock</span>
+          </button>
+          <button id="demo-shift" class="shift-btn" disabled data-i18n="demoShiftBtn">⇧ Shiftで編集</button>
+        </div>
+      </div>
+
+      <div class="mock-screen">
+        <div id="demo-sent-bubble" class="chat-bubble"></div>
+        <div class="chat-box">
+          <span id="demo-input-text">Ask anything...</span>
+          <span style="font-size:12px; color:#525c6b;">⏎</span>
+        </div>
+        <div id="demo-pill-stage" class="pill-stage">
+          <span style="font-size:12px; color:#525c6b;" data-i18n="demoHint">Caps Lock を押すと録音がはじまります</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid">
+      <div class="card">
+        <div class="card-icon">🟢</div>
+        <h3 data-i18n="f1Title">物理 LED と完全シンクロ</h3>
+        <p data-i18n="f1Desc">話している間だけ MacBook の Caps Lock 緑ランプが点灯。目でも手元でも状態が一瞬でわかります。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3 data-i18n="f2Title">途中で途切れないローカル AI</h3>
+        <p data-i18n="f2Desc">WhisperKit により Apple Silicon 上で高速文字起こし。音声データは一度も外部サーバーに送信されません。</p>
+      </div>
+      <div class="card">
+        <div class="card-icon">✍️</div>
+        <h3 data-i18n="f3Title">Caps で送信、Shift で編集</h3>
+        <p data-i18n="f3Desc">普段はワンアクションで即送信。直してから送りたいときだけ Shift を押せば入力欄に出力して止まります。</p>
+      </div>
+    </section>
+
+    <footer>
+      <span>© 2026 CapsTalk · MIT License</span>
+      <div class="footer-links">
+        <a href="https://github.com/cocon-app/CapsTalk" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/cocon-app/CapsTalk/releases" target="_blank" rel="noopener">Releases</a>
+        <a href="https://play.cocon-app.co.jp/" target="_blank" rel="noopener">Cocon Play</a>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const i18n = {
+      ja: {
+        badge: 'macOS 14+ · 無料・オープンソース・完全オフライン',
+        heroTitle: 'Caps Lock を、AI への<br>物理トランシーバーに。',
+        heroSub: '押して話す。離す（もう一度押す）だけでローカル AI が文字起こし＆自動送信。バイブコーディングのための、一番気持ちいい音声入力アプリ。',
+        ctaGh: 'GitHub でソースを見る',
+        meta: 'Apple Silicon 推奨 · WhisperKit ローカル認識 · APIキー / サブスク不要',
+        demoPrompt: '下のボタンを押して体験してみてください：',
+        demoShiftBtn: '⇧ Shiftで編集',
+        demoHint: 'Caps Lock を押すと録音がはじまります',
+        f1Title: '物理 LED と完全シンクロ',
+        f1Desc: '話している間だけ MacBook の Caps Lock 緑ランプが点灯。目でも手元でも状態が一瞬でわかります。',
+        f2Title: '途中で途切れないローカル AI',
+        f2Desc: 'WhisperKit により Apple Silicon 上で高速文字起こし。音声データは一度も外部サーバーに送信されません。',
+        f3Title: 'Caps で送信、Shift で編集',
+        f3Desc: '普段はワンアクションで即送信。直してから送りたいときだけ Shift を押せば入力欄に出力して止まります。',
+        sampleText: 'このエラーの原因を調べて、修正案をコードに反映して！'
+      },
+      en: {
+        badge: 'macOS 14+ · Free · Open Source · 100% Offline',
+        heroTitle: 'Turn Caps Lock into a<br>Walkie-Talkie for AI.',
+        heroSub: 'Press to speak, release or tap again to transcribe locally and auto-send. The cleanest push-to-talk flow for vibe coding on Mac.',
+        ctaGh: 'View on GitHub',
+        meta: 'Apple Silicon recommended · On-device WhisperKit · Zero API keys or subscriptions',
+        demoPrompt: 'Try the interactive flow below:',
+        demoShiftBtn: '⇧ Shift to Edit',
+        demoHint: 'Press Caps Lock to start dictating',
+        f1Title: 'Physical Caps Lock LED Sync',
+        f1Desc: 'Your MacBook’s green Caps Lock lamp lights up while speaking and turns off automatically when sent.',
+        f2Title: 'Uninterrupted On-Device AI',
+        f2Desc: 'Powered by WhisperKit on Apple Silicon. Never cuts off mid-sentence and never sends audio to the cloud.',
+        f3Title: 'Caps to Send, Shift to Edit',
+        f3Desc: 'Auto-submit by default, or press Shift anytime to paste into the input box without hitting Enter.',
+        sampleText: 'Check why this build failed and fix the bug cleanly!'
+      }
+    };
+
+    let lang = 'ja';
+    let state = 'idle'; // idle | recording | transcribing
+    let sec = 0;
+    let waveTimer = null;
+    let secTimer = null;
+
+    const capsBtn = document.getElementById('demo-caps');
+    const shiftBtn = document.getElementById('demo-shift');
+    const stage = document.getElementById('demo-pill-stage');
+    const inputText = document.getElementById('demo-input-text');
+    const bubble = document.getElementById('demo-sent-bubble');
+
+    function applyLang() {
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.dataset.i18n;
+        if (i18n[lang][key]) el.innerHTML = i18n[lang][key];
+      });
+      document.getElementById('lang-toggle').textContent = lang === 'ja' ? 'English' : '日本語';
+    }
+
+    function renderRecordingPill() {
+      const weights = [0.45, 0.85, 1.0, 0.78, 0.55, 0.9, 0.45];
+      const lv = 0.35 + Math.abs(Math.sin(Date.now() / 190)) * 0.65;
+      const bars = weights.map((w, i) => {
+        const h = Math.max(4, Math.round(4 + lv * 14 * w * (0.7 + 0.3 * Math.sin(Date.now() / 100 + i))));
+        return `<span style="height:${h}px"></span>`;
+      }).join('');
+      const timeStr = `0:${String(sec).padStart(2, '0')}`;
+      stage.innerHTML = `
+        <div class="hud-pill">
+          <span class="badge-dot"></span>
+          <div class="wave">${bars}</div>
+          <span style="font-family: ui-monospace, monospace;">${timeStr}</span>
+          <span style="color:#9aa4b2; font-size:11px; font-weight:500;">Shiftで編集</span>
+        </div>`;
+    }
+
+    function finishDemo(editOnly) {
+      clearInterval(waveTimer);
+      clearInterval(secTimer);
+      state = 'transcribing';
+      capsBtn.classList.remove('active');
+      shiftBtn.disabled = true;
+
+      stage.innerHTML = `
+        <div class="hud-pill" style="border-color: rgba(56, 189, 248, 0.55); box-shadow: 0 6px 20px rgba(56, 189, 248, 0.18);">
+          <span style="color: var(--cyan);">● ● ●</span>
+          <span>${lang === 'ja' ? '変換中' : 'Transcribing'}</span>
+        </div>`;
+
+      setTimeout(() => {
+        const sample = i18n[lang].sampleText;
+        if (editOnly) {
+          inputText.textContent = sample + ' |';
+          inputText.style.color = '#f3f6fa';
+          stage.innerHTML = `<div class="hud-pill"><span>✓ ${lang === 'ja' ? '編集' : 'Edit'}</span></div>`;
+        } else {
+          bubble.textContent = sample;
+          bubble.style.display = 'block';
+          inputText.textContent = 'Ask anything...';
+          inputText.style.color = '#9aa4b2';
+          stage.innerHTML = `<div class="hud-pill"><span>✓ ${lang === 'ja' ? '送信' : 'Sent'}</span></div>`;
+        }
+        setTimeout(() => {
+          state = 'idle';
+          stage.innerHTML = `<span style="font-size:12px; color:#525c6b;">${i18n[lang].demoHint}</span>`;
+        }, 1200);
+      }, 650);
+    }
+
+    capsBtn.addEventListener('click', () => {
+      if (state === 'transcribing') return;
+      if (state === 'idle') {
+        state = 'recording';
+        sec = 0;
+        capsBtn.classList.add('active');
+        shiftBtn.disabled = false;
+        bubble.style.display = 'none';
+        inputText.textContent = 'Ask anything...';
+        inputText.style.color = '#9aa4b2';
+        renderRecordingPill();
+        waveTimer = setInterval(renderRecordingPill, 90);
+        secTimer = setInterval(() => { sec++; }, 1000);
+      } else if (state === 'recording') {
+        finishDemo(false);
+      }
+    });
+
+    shiftBtn.addEventListener('click', () => {
+      if (state === 'recording') finishDemo(true);
+    });
+
+    document.getElementById('lang-toggle').addEventListener('click', () => {
+      lang = lang === 'ja' ? 'en' : 'ja';
+      applyLang();
+    });
+
+    applyLang();
+  </script>
+</body>
+</html>

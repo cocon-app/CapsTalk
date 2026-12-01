@@ -439,6 +439,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         hintItem.isEnabled = false
         menu.addItem(hintItem)
 
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+        let aboutMenu = NSMenu()
+        let webItem = NSMenuItem(title: "Webサイトを開く", action: #selector(openWebsite), keyEquivalent: "")
+        webItem.target = self
+        aboutMenu.addItem(webItem)
+
+        let ghItem = NSMenuItem(title: "GitHub を開く", action: #selector(openGitHub), keyEquivalent: "")
+        ghItem.target = self
+        aboutMenu.addItem(ghItem)
+
+        aboutMenu.addItem(.separator())
+
+        let guideItem = NSMenuItem(title: "初期設定ガイド…", action: #selector(openOnboarding), keyEquivalent: "")
+        guideItem.target = self
+        aboutMenu.addItem(guideItem)
+
+        let aboutRoot = NSMenuItem(title: "CapsTalk v\(version)", action: nil, keyEquivalent: "")
+        aboutRoot.submenu = aboutMenu
+        menu.addItem(aboutRoot)
+
         menu.addItem(.separator())
 
         let quitItem = NSMenuItem(title: "終了", action: #selector(quitApp), keyEquivalent: "q")
@@ -520,6 +540,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     @objc private func openOnboarding() {
         onboarding.show(keyMonitor: keyMonitor)
+    }
+
+    @objc private func openWebsite() {
+        if let url = URL(string: "https://play.cocon-app.co.jp/capstalk/") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    @objc private func openGitHub() {
+        if let url = URL(string: "https://github.com/cocon-app/CapsTalk") {
+            NSWorkspace.shared.open(url)
+        }
     }
 
     private func playFeedbackSound(named name: String) {
