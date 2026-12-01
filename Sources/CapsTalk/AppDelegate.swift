@@ -419,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let hintItem = NSMenuItem(title: "⇪ Caps: 送信  /  ⇧ Shift: 編集", action: nil, keyEquivalent: "")
+        let hintItem = NSMenuItem(title: "Caps: 送信  /  Shift: 編集", action: nil, keyEquivalent: "")
         hintItem.isEnabled = false
         menu.addItem(hintItem)
 
