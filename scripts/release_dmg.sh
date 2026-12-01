@@ -15,7 +15,7 @@ DMG_STAGING="$DIST_DIR/dmg_staging"
 DMG_VERSIONED="$DIST_DIR/${APP_NAME}-${VERSION}.dmg"
 DMG_LATEST="$DIST_DIR/${APP_NAME}.dmg"
 
-DEV_ID="$(security find-identity -v -p codesigning | awk -F'"' '/Developer ID Application:/{print $2; exit}')"
+DEV_ID="$(security find-identity -v -p codesigning | awk '/Developer ID Application:/{print $2; exit}')"
 if [ -z "$DEV_ID" ]; then
   echo "WARNING: 'Developer ID Application' certificate not found in Keychain."
   echo "To distribute publicly without Gatekeeper warnings:"
