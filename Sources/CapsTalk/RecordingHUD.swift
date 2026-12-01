@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 enum HUDPhase: Equatable {
@@ -22,15 +23,15 @@ private struct BreathingDot: View {
     var body: some View {
         ZStack {
             Circle()
-                .fill(color.opacity(0.35))
-                .frame(width: pulse ? 14 : 8, height: pulse ? 14 : 8)
-                .opacity(pulse ? 0.0 : 0.7)
+                .fill(color.opacity(0.42))
+                .frame(width: pulse ? 16 : 8, height: pulse ? 16 : 8)
+                .opacity(pulse ? 0.0 : 0.75)
             Circle()
                 .fill(color)
-                .shadow(color: color.opacity(0.85), radius: 4)
+                .shadow(color: color.opacity(0.9), radius: 5)
                 .frame(width: 8, height: 8)
         }
-        .frame(width: 14, height: 14)
+        .frame(width: 16, height: 16)
         .onAppear {
             withAnimation(.easeInOut(duration: 1.0).repeatForever(autoreverses: false)) {
                 pulse = true
@@ -137,24 +138,24 @@ private struct HUDContentView: View {
                     Text(String(format: "%d:%02d", elapsed / 60, elapsed % 60))
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .foregroundColor(.white.opacity(0.92))
-                    Text("Caps 送信 · Shift 編集")
+                    Text("Shiftで編集")
                         .font(.system(size: 10, weight: .medium))
-                        .foregroundColor(.white.opacity(0.45))
+                        .foregroundColor(.white.opacity(0.48))
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(pillBackground(border: accentColor.opacity(0.55)))
+                .background(pillBackground(border: accentColor.opacity(0.55), glow: accentColor.opacity(0.22)))
 
             case .transcribing:
                 HStack(spacing: 9) {
-                    TranscribingDots(color: accentColor)
+                    TranscribingDots(color: Color.cyan)
                     Text("変換中")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundColor(.white.opacity(0.92))
                 }
                 .padding(.horizontal, 15)
                 .padding(.vertical, 8)
-                .background(pillBackground(border: accentColor.opacity(0.4)))
+                .background(pillBackground(border: Color.cyan.opacity(0.5), glow: Color.cyan.opacity(0.18)))
 
             case let .sent(label):
                 HStack(spacing: 6) {
@@ -165,7 +166,7 @@ private struct HUDContentView: View {
                 }
                 .padding(.horizontal, 14)
                 .padding(.vertical, 7)
-                .background(pillBackground(border: Color.green.opacity(0.55)))
+                .background(pillBackground(border: Color.green.opacity(0.6), glow: Color.green.opacity(0.22)))
 
             case .cancelled:
                 HStack(spacing: 6) {
@@ -203,14 +204,14 @@ private struct HUDContentView: View {
         .animation(.spring(response: 0.22, dampingFraction: 0.8), value: state.phase)
     }
 
-    private func pillBackground(border: Color) -> some View {
+    private func pillBackground(border: Color, glow: Color = Color.black.opacity(0.38)) -> some View {
         Capsule()
             .fill(Color.black.opacity(0.88))
             .overlay(
                 Capsule()
                     .stroke(border, lineWidth: 1)
             )
-            .shadow(color: Color.black.opacity(0.38), radius: 12, x: 0, y: 5)
+            .shadow(color: glow, radius: 12, x: 0, y: 4)
     }
 }
 
