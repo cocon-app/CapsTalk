@@ -1,13 +1,24 @@
 # CapsTalk（キャップストーク）
 
+<p align="center">
+  <img src="docs/ogp.png" alt="CapsTalk — Caps Lock as a Walkie-Talkie for Vibe Coding" width="760">
+</p>
+
+<p align="center">
+  <a href="https://github.com/cocon-app/CapsTalk/releases/latest/download/CapsTalk.dmg"><img alt="Download CapsTalk.dmg" src="https://img.shields.io/badge/Download-CapsTalk.dmg-38eb73?style=for-the-badge&labelColor=111111"></a>
+  <a href="https://cocon-app.github.io/CapsTalk/"><img alt="Website" src="https://img.shields.io/badge/Website-Live%20Demo-38eb73?style=for-the-badge&labelColor=111111"></a>
+</p>
+
+[English README](README.md) · [公式サイト＆Web体験デモ](https://cocon-app.github.io/CapsTalk/)
+
+---
+
 **MacBook の `Caps Lock` キーを、バイブコーディング専用の「物理トランシーバー」に変える無料 Mac アプリ**
 
 `Caps Lock` を押して話す（キーボードの緑ランプが点灯）→ 離す／もう一度押すと **100% ローカル AI（Apple Silicon）で文字起こしして自動送信（`Enter`）**。  
 送信したくないときは **`Shift` を押すだけで入力欄に下書き出力（編集モード）**。
 
-**完全無料・オープンソース・オフライン完結・API キー不要。**
-
-[English README](README.md)
+**完全無料・オープンソース・Apple 公証済み・オフライン完結・API キー不要。**
 
 ---
 
@@ -23,9 +34,10 @@
 
 ## インストール
 
-1. [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) から `CapsTalk.dmg` をダウンロードして **Applications** へドラッグ＆ドロップ。
-2. 初回起動ガイドに沿って **アクセシビリティ / 入力監視 / マイク** を許可。
-3. 好きな入力欄にカーソルを置いて `Caps Lock` を押すだけ！
+1. [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) から `CapsTalk.dmg` をダウンロード（`cocon Godo Kaisha` 署名・Apple 公証済みなので警告なしで開けます）。
+2. **Applications** へドラッグ＆ドロップして起動。
+3. 初回起動ガイドに沿って **アクセシビリティ / 入力監視 / マイク** を許可。
+4. 好きな入力欄にカーソルを置いて `Caps Lock` を押すだけ！
 
 ## ソースからビルド・公証 DMG 作成
 

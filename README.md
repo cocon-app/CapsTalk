@@ -1,27 +1,25 @@
 # CapsTalk
 
 <p align="center">
-  <img src="docs/icon-preview.png" alt="CapsTalk icon" width="120" height="120">
-</p>
-
-<p align="center">
-  <strong>Caps Lock + Push-to-Talk for Vibe Coding on macOS</strong><br>
-  Press <code>Caps Lock</code> to speak (green LED lights up), press again or release to transcribe offline & auto-send.
+  <img src="docs/ogp.png" alt="CapsTalk — Caps Lock as a Walkie-Talkie for Vibe Coding" width="760">
 </p>
 
 <p align="center">
   <a href="https://github.com/cocon-app/CapsTalk/releases/latest/download/CapsTalk.dmg"><img alt="Download CapsTalk.dmg" src="https://img.shields.io/badge/Download-CapsTalk.dmg-38eb73?style=for-the-badge&labelColor=111111"></a>
-  <a href="https://play.cocon-app.co.jp/capstalk/"><img alt="Website" src="https://img.shields.io/badge/Website-Open-38eb73?style=for-the-badge&labelColor=111111"></a>
+  <a href="https://cocon-app.github.io/CapsTalk/"><img alt="Website" src="https://img.shields.io/badge/Website-Live%20Demo-38eb73?style=for-the-badge&labelColor=111111"></a>
 </p>
 
 <p align="center">
+  <a href="https://github.com/cocon-app/CapsTalk/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/cocon-app/CapsTalk/ci.yml?branch=main&style=flat-square&label=CI&labelColor=111111&color=38eb73"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-38eb73?style=flat-square&labelColor=111111">
-  <img alt="WhisperKit On-Device" src="https://img.shields.io/badge/WhisperKit-Offline%20AI-38eb73?style=flat-square&labelColor=111111">
+  <img alt="Apple Notarized" src="https://img.shields.io/badge/Apple-Notarized-38eb73?style=flat-square&labelColor=111111">
   <a href="https://github.com/cocon-app/CapsTalk/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/cocon-app/CapsTalk/total?style=flat-square&labelColor=111111&color=38eb73"></a>
   <a href="LICENSE"><img alt="MIT License" src="https://img.shields.io/badge/License-MIT-38eb73?style=flat-square&labelColor=111111"></a>
 </p>
 
-[日本語 README](README.ja.md)
+<p align="center">
+  <a href="README.ja.md">日本語 README</a> · <a href="https://cocon-app.github.io/CapsTalk/">Website & Interactive Demo</a>
+</p>
 
 ---
 
@@ -31,7 +29,7 @@
 * **Release / Press `Caps Lock` again** → Transcribes 100% locally on Apple Silicon and automatically sends (`Enter`).
 * **Press `Shift` while recording** → Pastes into the input box **without sending** so you can edit first.
 
-**Free, open-source, offline, zero subscriptions, zero API keys.**
+**Free, open-source, signed & Apple notarized, zero subscriptions, zero API keys.**
 
 ---
 
@@ -47,9 +45,10 @@
 
 ## Quick Start
 
-1. Download `CapsTalk.dmg` from [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) and drag **CapsTalk** into **Applications**.
-2. Launch CapsTalk and grant **Accessibility**, **Input Monitoring**, and **Microphone** permissions in the setup guide.
-3. Focus any chat input and press `Caps Lock`!
+1. Download **`CapsTalk.dmg`** from [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) (signed & notarized by Apple Developer ID: `cocon Godo Kaisha`).
+2. Drag **CapsTalk** into **Applications** and launch it.
+3. Grant **Accessibility**, **Input Monitoring**, and **Microphone** permissions in the setup guide.
+4. Focus any chat input and press `Caps Lock`!
 
 ## Build & Release from Source
 
