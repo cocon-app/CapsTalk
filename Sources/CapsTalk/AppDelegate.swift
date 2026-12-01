@@ -91,6 +91,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         keyMonitor.onCancel = { [weak self] in
             self?.cancelPushToTalk()
         }
+
+        keyMonitor.onCommitWithoutSend = { [weak self] in
+            self?.finishPushToTalk(forceInputOnly: true)
+        }
     }
 
     // MARK: - Trigger State Machine (Hold / Toggle / Hybrid)
@@ -193,7 +197,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
     }
 
-    private func finishPushToTalk() {
+    private func finishPushToTalk(forceInputOnly: Bool = false) {
         guard isRecording else { return }
         isRecording = false
         isHandsFreeLocked = false
@@ -203,7 +207,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             keyMonitor.forceTurnOffCapsLockLED { [weak self] in self?.isRecording ?? false }
         }
 
-        let shiftHeld = NSEvent.modifierFlags.contains(.shift)
+        let shiftHeld = forceInputOnly || NSEvent.modifierFlags.contains(.shift)
         let mode: AutoSendMode = shiftHeld ? .inputOnly : settings.autoSendMode
         let doneLabel = (mode == .inputOnly) ? "入力" : "送信"
 
@@ -415,7 +419,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
-        let hintItem = NSMenuItem(title: "Esc: キャンセル  /  Shift併用: 送信せず入力", action: nil, keyEquivalent: "")
+        let hintItem = NSMenuItem(title: "Shift: 送信せず入力のみ", action: nil, keyEquivalent: "")
         hintItem.isEnabled = false
         menu.addItem(hintItem)
 

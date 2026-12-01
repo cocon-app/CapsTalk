@@ -9,6 +9,7 @@ final class KeyMonitor {
     var onTriggerDown: (() -> Void)?
     var onTriggerUp: (() -> Void)?
     var onCancel: (() -> Void)?
+    var onCommitWithoutSend: (() -> Void)?
     var isRecordingProvider: (() -> Bool)?
 
     private(set) var isTriggerPressed = false
@@ -136,12 +137,12 @@ final class KeyMonitor {
         }
     }
 
-    // MARK: - Event Tap (Swallow native Caps Lock toggle while Caps Lock is trigger)
+    // MARK: - Event Tap (Swallow Escape only while recording so text focus stays in place)
 
-    private func setupCapsLockSwallowTap() {
+    private func setupEscapeSwallowTap() {
         guard eventTap == nil, DictationController.isAccessibilityTrusted else { return }
 
-        let mask = CGEventMask(1 << CGEventType.flagsChanged.rawValue)
+        let mask = CGEventMask((1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue))
         let context = Unmanaged.passUnretained(self).toOpaque()
 
         guard let tap = CGEvent.tapCreate(
@@ -159,9 +160,15 @@ final class KeyMonitor {
                     return Unmanaged.passUnretained(event)
                 }
 
-                // Swallow Caps Lock (keyCode 57) native toggle when Caps Lock is the trigger key
-                if AppSettings.shared.triggerKey == .capsLock,
-                   event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_CapsLock) {
+                // Swallow Escape (keyCode 53) only while recording so the focused input box does not blur
+                let recording = monitor.isTriggerPressed || (monitor.isRecordingProvider?() ?? false)
+                if recording, event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape) {
+                    if type == .keyDown {
+                        monitor.isTriggerPressed = false
+                        DispatchQueue.main.async {
+                            monitor.onCancel?()
+                        }
+                    }
                     return nil
                 }
                 return Unmanaged.passUnretained(event)
@@ -219,11 +226,12 @@ final class KeyMonitor {
 
         guard usagePage == UInt32(kHIDPage_KeyboardOrKeypad) else { return }
 
-        let active = isTriggerPressed || (isRecordingProvider?() ?? false)
-        if usage == UInt32(kHIDUsage_KeyboardEscape), pressed, active {
+        if (usage == UInt32(kHIDUsage_KeyboardLeftShift) || usage == UInt32(kHIDUsage_KeyboardRightShift)),
+           pressed,
+           (isRecordingProvider?() ?? false) {
             isTriggerPressed = false
             DispatchQueue.main.async { [weak self] in
-                self?.onCancel?()
+                self?.onCommitWithoutSend?()
             }
             return
         }
@@ -256,6 +264,18 @@ final class KeyMonitor {
 
     private func handleFlagsChanged(_ event: NSEvent) {
         guard !ignoreSyntheticEvents else { return }
+
+        // Single Shift press while recording -> stop, turn off LED, and paste without sending
+        if (event.keyCode == 56 || event.keyCode == 60),
+           event.modifierFlags.contains(.shift),
+           (isRecordingProvider?() ?? false) {
+            isTriggerPressed = false
+            DispatchQueue.main.async { [weak self] in
+                self?.onCommitWithoutSend?()
+            }
+            return
+        }
+
         let trigger = AppSettings.shared.triggerKey
         switch trigger {
         case .capsLock:
@@ -277,13 +297,7 @@ final class KeyMonitor {
     }
 
     private func handleKeyDown(_ event: NSEvent) {
-        let active = isTriggerPressed || (isRecordingProvider?() ?? false)
-        if event.keyCode == 53, active {
-            isTriggerPressed = false
-            DispatchQueue.main.async { [weak self] in
-                self?.onCancel?()
-            }
-        }
+        // Escape cancel intentionally disabled to keep text field focus intact.
     }
 
     private func handleTriggerTransition(pressed: Bool) {
