@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import ServiceManagement
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var statusItem: NSStatusItem!
@@ -14,6 +15,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var isTranscribing = false
     private var isHandsFreeLocked = false
     private var pressStartTime: Date?
+    private var lastTranscript: String = ""
     private let hybridHoldThreshold: TimeInterval = 0.32
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -225,6 +227,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
                 switch result {
                 case let .success(text):
                     if !text.isEmpty {
+                        self.lastTranscript = text
                         TextInjector.inject(text: text, autoSendMode: mode)
                         self.hud.showSent(label: doneLabel)
                     } else {
@@ -419,6 +422,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
         menu.addItem(.separator())
 
+        if !lastTranscript.isEmpty {
+            let copyItem = NSMenuItem(title: "直前のテキストをコピー", action: #selector(copyLastTranscript), keyEquivalent: "")
+            copyItem.target = self
+            menu.addItem(copyItem)
+        }
+
+        let loginItem = NSMenuItem(title: "ログイン時に起動", action: #selector(toggleLaunchAtLogin), keyEquivalent: "")
+        loginItem.target = self
+        loginItem.state = (SMAppService.mainApp.status == .enabled) ? .on : .off
+        menu.addItem(loginItem)
+
+        menu.addItem(.separator())
+
         let hintItem = NSMenuItem(title: "Caps: 送信  /  Shift: 編集", action: nil, keyEquivalent: "")
         hintItem.isEnabled = false
         menu.addItem(hintItem)
@@ -479,6 +495,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let raw = sender.representedObject as? String,
               let accent = HUDAccent(rawValue: raw) else { return }
         settings.hudAccent = accent
+    }
+
+    @objc private func copyLastTranscript() {
+        guard !lastTranscript.isEmpty else { return }
+        let pb = NSPasteboard.general
+        pb.clearContents()
+        pb.setString(lastTranscript, forType: .string)
+        hud.showSent(label: "コピー完了")
+    }
+
+    @objc private func toggleLaunchAtLogin() {
+        let service = SMAppService.mainApp
+        do {
+            if service.status == .enabled {
+                try service.unregister()
+            } else {
+                try service.register()
+            }
+        } catch {
+            hud.showError("ログイン起動の変更に失敗: \(error.localizedDescription)")
+        }
     }
 
     @objc private func openOnboarding() {
