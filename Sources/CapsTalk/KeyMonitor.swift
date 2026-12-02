@@ -8,25 +8,31 @@ import IOKit.hidsystem
 final class KeyMonitor {
     var onTriggerDown: (() -> Void)?
     var onTriggerUp: (() -> Void)?
-    var onCancel: (() -> Void)?
     var onCommitWithoutSend: (() -> Void)?
     var isRecordingProvider: (() -> Bool)?
 
     private(set) var isTriggerPressed = false
-    private(set) var inputMonitoringGranted = false
-    var ignoreSyntheticEvents = false
+    private(set) var inputMonitoringGrantedAtLaunch = false
 
     private var hidManager: IOHIDManager?
-    private var eventTap: CFMachPort?
-    private var eventTapSource: CFRunLoopSource?
-    private var globalFlagsMonitor: Any?
-    private var localFlagsMonitor: Any?
-    private var globalKeyDownMonitor: Any?
-    private var localKeyDownMonitor: Any?
+
+    static var isInputMonitoringGranted: Bool {
+        IOHIDCheckAccess(kIOHIDRequestTypeListenEvent) == kIOHIDAccessTypeGranted
+    }
+
+    static func requestInputMonitoringAccess() {
+        let status = IOHIDCheckAccess(kIOHIDRequestTypeListenEvent)
+        if status == kIOHIDAccessTypeUnknown {
+            _ = IOHIDRequestAccess(kIOHIDRequestTypeListenEvent)
+        }
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
+            NSWorkspace.shared.open(url)
+        }
+    }
 
     func start() {
+        inputMonitoringGrantedAtLaunch = Self.isInputMonitoringGranted
         setupHIDManager()
-        setupEventMonitors()
     }
 
     func stop() {
@@ -35,39 +41,22 @@ final class KeyMonitor {
             IOHIDManagerClose(manager, IOOptionBits(kIOHIDOptionsTypeNone))
             hidManager = nil
         }
-
-        if let source = eventTapSource {
-            CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes)
-            eventTapSource = nil
-        }
-        if let tap = eventTap {
-            CGEvent.tapEnable(tap: tap, enable: false)
-            eventTap = nil
-        }
-
-        if let m = globalFlagsMonitor { NSEvent.removeMonitor(m); globalFlagsMonitor = nil }
-        if let m = localFlagsMonitor { NSEvent.removeMonitor(m); localFlagsMonitor = nil }
-        if let m = globalKeyDownMonitor { NSEvent.removeMonitor(m); globalKeyDownMonitor = nil }
-        if let m = localKeyDownMonitor { NSEvent.removeMonitor(m); localKeyDownMonitor = nil }
     }
 
     func resetTriggerState() {
         isTriggerPressed = false
     }
 
-    func retryHIDOpenIfNeeded() {
-        if !inputMonitoringGranted, let manager = hidManager {
-            let status = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
-            if status == kIOReturnSuccess {
-                inputMonitoringGranted = true
-            }
+    func restartHIDManagerIfNeeded() {
+        guard Self.isInputMonitoringGranted else { return }
+        if hidManager == nil {
+            setupHIDManager()
         }
     }
 
     // MARK: - Caps Lock LED / Modifier Lock Control
 
     func setCapsLockState(_ enabled: Bool) {
-        // 1. Update HID modifier lock state
         let service = IOServiceGetMatchingService(
             kIOMainPortDefault,
             IOServiceMatching(kIOHIDSystemClass)
@@ -81,7 +70,6 @@ final class KeyMonitor {
             }
         }
 
-        // 2. Directly drive the physical Caps Lock LED element on connected HID keyboards
         setPhysicalCapsLockLED(enabled)
     }
 
@@ -137,56 +125,7 @@ final class KeyMonitor {
         }
     }
 
-    // MARK: - Event Tap (Swallow Escape only while recording so text focus stays in place)
-
-    private func setupEscapeSwallowTap() {
-        guard eventTap == nil, DictationController.isAccessibilityTrusted else { return }
-
-        let mask = CGEventMask((1 << CGEventType.keyDown.rawValue) | (1 << CGEventType.keyUp.rawValue))
-        let context = Unmanaged.passUnretained(self).toOpaque()
-
-        guard let tap = CGEvent.tapCreate(
-            tap: .cgSessionEventTap,
-            place: .headInsertEventTap,
-            options: .defaultTap,
-            eventsOfInterest: mask,
-            callback: { _, type, event, userInfo in
-                guard let userInfo else { return Unmanaged.passUnretained(event) }
-                let monitor = Unmanaged<KeyMonitor>.fromOpaque(userInfo).takeUnretainedValue()
-                if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
-                    if let tap = monitor.eventTap {
-                        CGEvent.tapEnable(tap: tap, enable: true)
-                    }
-                    return Unmanaged.passUnretained(event)
-                }
-
-                // Swallow Escape (keyCode 53) only while recording so the focused input box does not blur
-                let recording = monitor.isTriggerPressed || (monitor.isRecordingProvider?() ?? false)
-                if recording, event.getIntegerValueField(.keyboardEventKeycode) == Int64(kVK_Escape) {
-                    if type == .keyDown {
-                        monitor.isTriggerPressed = false
-                        DispatchQueue.main.async {
-                            monitor.onCancel?()
-                        }
-                    }
-                    return nil
-                }
-                return Unmanaged.passUnretained(event)
-            },
-            userInfo: context
-        ) else {
-            return
-        }
-
-        let source = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
-        CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
-        CGEvent.tapEnable(tap: tap, enable: true)
-
-        eventTap = tap
-        eventTapSource = source
-    }
-
-    // MARK: - HID Manager (Physical Caps Lock Down/Up)
+    // MARK: - HID Manager (Physical Caps Lock Down/Up & Shift)
 
     private func setupHIDManager() {
         let manager = IOHIDManagerCreate(kCFAllocatorDefault, IOOptionBits(kIOHIDOptionsTypeNone))
@@ -213,8 +152,7 @@ final class KeyMonitor {
         )
 
         IOHIDManagerScheduleWithRunLoop(manager, CFRunLoopGetMain(), CFRunLoopMode.defaultMode.rawValue)
-        let status = IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
-        inputMonitoringGranted = (status == kIOReturnSuccess)
+        IOHIDManagerOpen(manager, IOOptionBits(kIOHIDOptionsTypeNone))
         hidManager = manager
     }
 
@@ -236,68 +174,9 @@ final class KeyMonitor {
             return
         }
 
-        guard AppSettings.shared.triggerKey == .capsLock else { return }
-
         if usage == UInt32(kHIDUsage_KeyboardCapsLock) {
             handleTriggerTransition(pressed: pressed)
         }
-    }
-
-    // MARK: - NSEvent Monitors (Fn / Right Command / Right Option / Esc)
-
-    private func setupEventMonitors() {
-        globalFlagsMonitor = NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFlagsChanged(event)
-        }
-        localFlagsMonitor = NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { [weak self] event in
-            self?.handleFlagsChanged(event)
-            return event
-        }
-        globalKeyDownMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            self?.handleKeyDown(event)
-        }
-        localKeyDownMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            self?.handleKeyDown(event)
-            return event
-        }
-    }
-
-    private func handleFlagsChanged(_ event: NSEvent) {
-        guard !ignoreSyntheticEvents else { return }
-
-        // Single Shift press while recording -> stop, turn off LED, and paste without sending
-        if (event.keyCode == 56 || event.keyCode == 60),
-           event.modifierFlags.contains(.shift),
-           (isRecordingProvider?() ?? false) {
-            isTriggerPressed = false
-            DispatchQueue.main.async { [weak self] in
-                self?.onCommitWithoutSend?()
-            }
-            return
-        }
-
-        let trigger = AppSettings.shared.triggerKey
-        switch trigger {
-        case .capsLock:
-            break
-        case .fn:
-            let pressed = event.modifierFlags.contains(.function)
-            handleTriggerTransition(pressed: pressed)
-        case .rightCommand:
-            if event.keyCode == 54 {
-                let pressed = event.modifierFlags.contains(.command)
-                handleTriggerTransition(pressed: pressed)
-            }
-        case .rightOption:
-            if event.keyCode == 61 {
-                let pressed = event.modifierFlags.contains(.option)
-                handleTriggerTransition(pressed: pressed)
-            }
-        }
-    }
-
-    private func handleKeyDown(_ event: NSEvent) {
-        // Escape cancel intentionally disabled to keep text field focus intact.
     }
 
     private func handleTriggerTransition(pressed: Bool) {

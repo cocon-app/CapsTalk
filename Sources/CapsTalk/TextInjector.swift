@@ -1,9 +1,20 @@
 import AppKit
+import ApplicationServices
 import Carbon
 import Foundation
 
 enum TextInjector {
-    static func inject(text: String, autoSendMode: AutoSendMode) {
+    static var isAccessibilityTrusted: Bool {
+        AXIsProcessTrusted()
+    }
+
+    static func promptAccessibilityIfNeeded() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        let options = [key: true] as CFDictionary
+        _ = AXIsProcessTrustedWithOptions(options)
+    }
+
+    static func inject(text: String, pressEnter: Bool) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -16,17 +27,10 @@ enum TextInjector {
         // Paste with Cmd+V
         postKeyPress(keyCode: CGKeyCode(kVK_ANSI_V), flags: .maskCommand)
 
-        switch autoSendMode {
-        case .enter:
+        if pressEnter {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
                 postKeyPress(keyCode: CGKeyCode(kVK_Return), flags: [])
             }
-        case .cmdEnter:
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
-                postKeyPress(keyCode: CGKeyCode(kVK_Return), flags: .maskCommand)
-            }
-        case .inputOnly:
-            break
         }
 
         if !savedItems.isEmpty {

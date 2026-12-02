@@ -23,31 +23,30 @@
 
 ---
 
-**CapsTalk** turns your MacBook's underused `Caps Lock` key into a physical walkie-talkie button for AI coding agents and chat apps.
+**CapsTalk** turns your MacBook's underused `Caps Lock` key into a physical walkie-talkie button for vibe coding and chat apps. Zero settings to fiddle with.
 
 * **Press `Caps Lock`** → Physical green LED lights up + minimal waveform pill appears at the bottom edge.
-* **Release / Press `Caps Lock` again** → Transcribes 100% locally on Apple Silicon and automatically sends (`Enter`).
-* **Press `Shift` while recording** → Pastes into the input box **without sending** so you can edit first.
+* **Release / Press `Caps Lock` again** → Transcribes 100% offline inside your Mac and automatically sends (`Enter`).
+* **Press `Shift` while recording** → Pastes into the input box **without sending** so you can edit first (`Shiftで編集`).
 
-**Free, open-source, signed & Apple notarized, zero subscriptions, zero API keys.**
+**Free, open-source, signed & Apple notarized, zero subscriptions, zero cloud uploads.**
 
 ---
 
 ## Why CapsTalk?
 
 - **Physical Caps Lock LED Sync**: Your keyboard's green Caps Lock lamp turns on while listening and turns off when sent.
-- **Never Cuts Off Mid-Sentence**: Powered by local [`WhisperKit`](https://github.com/argmaxinc/WhisperKit) (Apple Silicon Neural Engine), plus an optional zero-download macOS Built-in Dictation mode.
-- **Two-Key Simplicity**:
-  - `Caps Lock` → Send immediately
+- **Uninterrupted Offline Recognition**: Runs locally on Apple Silicon ([`WhisperKit`](https://github.com/argmaxinc/WhisperKit)) — never cuts off mid-sentence and never sends your voice to external servers.
+- **Zero-Choice Simplicity**:
+  - `Caps Lock` → Speak, then tap again or release to send
   - `Shift` → Paste for editing (`Shiftで編集`)
 - **Works Everywhere**: Antigravity, Cursor, Claude Code, ChatGPT, Slack, Terminal, browsers — any text input on macOS.
-- **Privacy First**: Audio never leaves your Mac. Zero accounts, zero telemetry.
 
 ## Quick Start
 
-1. Download **`CapsTalk.dmg`** from [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) (signed & notarized by Apple Developer ID: `cocon Godo Kaisha`).
+1. Download **`CapsTalk.dmg`** from [GitHub Releases](https://github.com/cocon-app/CapsTalk/releases/latest) (signed & notarized by `cocon Godo Kaisha`).
 2. Drag **CapsTalk** into **Applications** and launch it.
-3. Grant **Accessibility**, **Input Monitoring**, and **Microphone** permissions in the setup guide.
+3. Grant **Microphone**, **Accessibility**, and **Input Monitoring** permissions in the setup window.
 4. Focus any chat input and press `Caps Lock`!
 
 ## Build & Release from Source

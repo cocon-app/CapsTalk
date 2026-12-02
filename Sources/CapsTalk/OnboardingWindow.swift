@@ -1,22 +1,29 @@
 import AppKit
+import AVFoundation
 import SwiftUI
 
 final class OnboardingViewModel: ObservableObject {
+    @Published var microphoneGranted: Bool
     @Published var accessibilityGranted: Bool
     @Published var inputMonitoringGranted: Bool
 
     private let keyMonitor: KeyMonitor
     private var timer: Timer?
-    var onComplete: (() -> Void)?
+    var onComplete: ((_ needsRelaunch: Bool) -> Void)?
 
     init(keyMonitor: KeyMonitor) {
         self.keyMonitor = keyMonitor
-        self.accessibilityGranted = DictationController.isAccessibilityTrusted
-        self.inputMonitoringGranted = keyMonitor.inputMonitoringGranted
+        self.microphoneGranted = WhisperEngine.isMicrophoneAuthorized
+        self.accessibilityGranted = TextInjector.isAccessibilityTrusted
+        self.inputMonitoringGranted = KeyMonitor.isInputMonitoringGranted
     }
 
     var isReady: Bool {
-        accessibilityGranted && inputMonitoringGranted
+        microphoneGranted && accessibilityGranted && inputMonitoringGranted
+    }
+
+    var needsRelaunchToApplyInputMonitoring: Bool {
+        inputMonitoringGranted && !keyMonitor.inputMonitoringGrantedAtLaunch
     }
 
     func startPolling() {
@@ -33,42 +40,40 @@ final class OnboardingViewModel: ObservableObject {
     }
 
     func refreshPermissions() {
-        let ax = DictationController.isAccessibilityTrusted
-        if !keyMonitor.inputMonitoringGranted {
-            keyMonitor.retryHIDOpenIfNeeded()
-        }
-        let input = keyMonitor.inputMonitoringGranted
+        let mic = WhisperEngine.isMicrophoneAuthorized
+        let ax = TextInjector.isAccessibilityTrusted
+        let input = KeyMonitor.isInputMonitoringGranted
 
-        if accessibilityGranted != ax {
-            accessibilityGranted = ax
-        }
+        if microphoneGranted != mic { microphoneGranted = mic }
+        if accessibilityGranted != ax { accessibilityGranted = ax }
         if inputMonitoringGranted != input {
             inputMonitoringGranted = input
+            if input {
+                keyMonitor.restartHIDManagerIfNeeded()
+            }
+        }
+    }
+
+    func requestMicrophone() {
+        let status = AVCaptureDevice.authorizationStatus(for: .audio)
+        if status == .notDetermined {
+            WhisperEngine.requestMicrophoneAccess { [weak self] _ in
+                self?.refreshPermissions()
+            }
+        } else if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone") {
+            NSWorkspace.shared.open(url)
         }
     }
 
     func openAccessibilitySettings() {
-        DictationController.promptAccessibilityIfNeeded()
+        TextInjector.promptAccessibilityIfNeeded()
         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
             NSWorkspace.shared.open(url)
         }
     }
 
     func openInputMonitoringSettings() {
-        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ListenEvent") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    func relaunchApp() {
-        let bundleURL = Bundle.main.bundleURL
-        let config = NSWorkspace.OpenConfiguration()
-        config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: bundleURL, configuration: config) { _, _ in
-            DispatchQueue.main.async {
-                NSApplication.shared.terminate(nil)
-            }
-        }
+        KeyMonitor.requestInputMonitoringAccess()
     }
 }
 
@@ -76,8 +81,7 @@ private struct OnboardingView: View {
     @ObservedObject var vm: OnboardingViewModel
 
     var body: some View {
-        VStack(spacing: 20) {
-            // Minimal Caps Lock keycap hero
+        VStack(spacing: 18) {
             VStack(spacing: 10) {
                 ZStack(alignment: .topLeading) {
                     RoundedRectangle(cornerRadius: 14, style: .continuous)
@@ -106,14 +110,19 @@ private struct OnboardingView: View {
                 Text("CapsTalk")
                     .font(.system(size: 20, weight: .bold))
 
-                Text("Caps Lock 長押しで話して、離すと送信。")
+                Text("Caps Lock で話して、そのまま送信。")
                     .font(.system(size: 13))
                     .foregroundColor(.secondary)
             }
             .padding(.top, 4)
 
-            // Minimal permission rows
             VStack(spacing: 8) {
+                MinimalPermissionRow(
+                    title: "マイク",
+                    granted: vm.microphoneGranted,
+                    action: { vm.requestMicrophone() }
+                )
+
                 MinimalPermissionRow(
                     title: "アクセシビリティ",
                     granted: vm.accessibilityGranted,
@@ -127,27 +136,18 @@ private struct OnboardingView: View {
                 )
             }
 
-            // Single primary action
-            VStack(spacing: 8) {
-                Button(action: {
-                    vm.onComplete?()
-                }) {
-                    Text(vm.isReady ? "はじめる" : "あとで")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                }
-                .keyboardShortcut(.defaultAction)
-                .buttonStyle(.borderedProminent)
-                .tint(vm.isReady ? .accentColor : .secondary)
-
-                if !vm.inputMonitoringGranted {
-                    Button("反映されない場合は再起動") {
-                        vm.relaunchApp()
-                    }
-                    .buttonStyle(.link)
-                    .font(.system(size: 11))
-                }
+            Button(action: {
+                vm.onComplete?(vm.needsRelaunchToApplyInputMonitoring)
+            }) {
+                Text(vm.isReady
+                     ? (vm.needsRelaunchToApplyInputMonitoring ? "完了してはじめる" : "はじめる")
+                     : "あとで")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 4)
             }
+            .keyboardShortcut(.defaultAction)
+            .buttonStyle(.borderedProminent)
+            .tint(vm.isReady ? .accentColor : .secondary)
         }
         .padding(24)
         .frame(width: 340)
@@ -194,7 +194,7 @@ final class OnboardingWindowController {
     private var window: NSWindow?
     private var viewModel: OnboardingViewModel?
 
-    func show(keyMonitor: KeyMonitor) {
+    func show(keyMonitor: KeyMonitor, onReady: @escaping () -> Void) {
         if let existing = window, existing.isVisible {
             NSApp.activate(ignoringOtherApps: true)
             existing.makeKeyAndOrderFront(nil)
@@ -202,14 +202,19 @@ final class OnboardingWindowController {
         }
 
         let vm = OnboardingViewModel(keyMonitor: keyMonitor)
-        vm.onComplete = { [weak self] in
+        vm.onComplete = { [weak self] needsRelaunch in
             self?.close()
+            if needsRelaunch {
+                Self.relaunchApp()
+            } else {
+                onReady()
+            }
         }
         viewModel = vm
 
         let hosting = NSHostingView(rootView: OnboardingView(vm: vm))
         let win = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 340, height: 320),
+            contentRect: NSRect(x: 0, y: 0, width: 340, height: 350),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -227,5 +232,16 @@ final class OnboardingWindowController {
     func close() {
         viewModel?.stopPolling()
         window?.close()
+    }
+
+    private static func relaunchApp() {
+        let bundleURL = Bundle.main.bundleURL
+        let config = NSWorkspace.OpenConfiguration()
+        config.createsNewApplicationInstance = true
+        NSWorkspace.shared.openApplication(at: bundleURL, configuration: config) { _, _ in
+            DispatchQueue.main.async {
+                NSApplication.shared.terminate(nil)
+            }
+        }
     }
 }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CapsTalk — Caps Lock をバイブコーディング専用トランシーバーに。</title>
-  <meta name="description" content="MacBook の Caps Lock を押して話し、離す／もう一度押すと 100% ローカル AI で文字起こしして自動送信。Shift で編集モード。完全無料・OSS の macOS アプリ。" />
+  <meta name="description" content="MacBook の Caps Lock を押して話し、離す／もう一度押すと 100% オフライン音声認識で文字起こしして自動送信。Shift で編集モード。完全無料・OSS の macOS アプリ。" />
   <link rel="icon" type="image/png" href="./icon-preview.png" />
 
   <meta property="og:type" content="website" />
@@ -379,11 +379,11 @@
         <span data-i18n="badge">macOS 14+ · 無料・オープンソース・完全オフライン</span>
       </div>
       <h1>
-        <span class="accent" data-i18n="heroTitle">Caps Lock を、AI への<br>物理トランシーバーに。</span>
+        <span class="accent" data-i18n="heroTitle">Caps Lock を、Mac の<br>物理トランシーバーに。</span>
       </h1>
       <p class="subtitle" data-i18n="heroSub">
-        押して話す。離す（もう一度押す）だけでローカル AI が文字起こし＆自動送信。
-        バイブコーディングのための、一番気持ちいい音声入力アプリ。
+        押して話す。離す（もう一度押す）だけでオフライン音声認識が文字にして自動送信。
+        設定も迷いもゼロ。バイブコーディングが一番気持ちよくなる音声入力アプリ。
       </p>
       <div class="cta-row">
         <a class="btn-primary" href="https://github.com/cocon-app/CapsTalk/releases/latest/download/CapsTalk.dmg">
@@ -428,8 +428,8 @@
       </div>
       <div class="card">
         <div class="card-icon">⚡</div>
-        <h3 data-i18n="f2Title">途中で途切れないローカル AI</h3>
-        <p data-i18n="f2Desc">WhisperKit により Apple Silicon 上で高速文字起こし。音声データは一度も外部サーバーに送信されません。</p>
+        <h3 data-i18n="f2Title">途切れないオフライン音声認識</h3>
+        <p data-i18n="f2Desc">すべての音声処理をこの Mac の中だけで完結。音声データが外部に送信されたり学習に使われることは一切ありません。</p>
       </div>
       <div class="card">
         <div class="card-icon">✍️</div>
@@ -452,34 +452,34 @@
     const i18n = {
       ja: {
         badge: 'macOS 14+ · 無料・オープンソース・完全オフライン',
-        heroTitle: 'Caps Lock を、AI への<br>物理トランシーバーに。',
-        heroSub: '押して話す。離す（もう一度押す）だけでローカル AI が文字起こし＆自動送信。バイブコーディングのための、一番気持ちいい音声入力アプリ。',
+        heroTitle: 'Caps Lock を、Mac の<br>物理トランシーバーに。',
+        heroSub: '押して話す。離す（もう一度押す）だけでオフライン音声認識が文字にして自動送信。設定も迷いもゼロ。バイブコーディングが一番気持ちよくなる音声入力アプリ。',
         ctaGh: 'GitHub でソースを見る',
-        meta: 'macOS 14+ (Apple Silicon 推奨) · Apple 公証済み DMG · APIキー / サブスク不要',
+        meta: 'macOS 14+ (Apple Silicon 推奨) · Apple 公証済み DMG · 設定不要・完全無料',
         demoPrompt: '下のボタンを押して体験してみてください：',
         demoShiftBtn: '⇧ Shiftで編集',
         demoHint: 'Caps Lock を押すと録音がはじまります',
         f1Title: '物理 LED と完全シンクロ',
         f1Desc: '話している間だけ MacBook の Caps Lock 緑ランプが点灯。目でも手元でも状態が一瞬でわかります。',
-        f2Title: '途中で途切れないローカル AI',
-        f2Desc: 'WhisperKit により Apple Silicon 上で高速文字起こし。音声データは一度も外部サーバーに送信されません。',
+        f2Title: '途切れないオフライン音声認識',
+        f2Desc: 'すべての音声処理をこの Mac の中だけで完結。音声データが外部に送信されたり学習に使われることは一切ありません。',
         f3Title: 'Caps で送信、Shift で編集',
         f3Desc: '普段はワンアクションで即送信。直してから送りたいときだけ Shift を押せば入力欄に出力して止まります。',
         sampleText: 'このエラーの原因を調べて、修正案をコードに反映して！'
       },
       en: {
         badge: 'macOS 14+ · Free · Open Source · 100% Offline',
-        heroTitle: 'Turn Caps Lock into a<br>Walkie-Talkie for AI.',
-        heroSub: 'Press to speak, release or tap again to transcribe locally and auto-send. The cleanest push-to-talk flow for vibe coding on Mac.',
+        heroTitle: 'Turn Caps Lock into a<br>Physical Walkie-Talkie.',
+        heroSub: 'Press to speak, release or tap again to transcribe offline and auto-send. Zero settings to fiddle with — built for effortless vibe coding on Mac.',
         ctaGh: 'View on GitHub',
-        meta: 'macOS 14+ (Apple Silicon recommended) · Apple Notarized DMG · Zero API keys or subscriptions',
+        meta: 'macOS 14+ (Apple Silicon recommended) · Apple Notarized DMG · Zero setup, 100% free',
         demoPrompt: 'Try the interactive flow below:',
         demoShiftBtn: '⇧ Shift to Edit',
         demoHint: 'Press Caps Lock to start dictating',
         f1Title: 'Physical Caps Lock LED Sync',
         f1Desc: 'Your MacBook’s green Caps Lock lamp lights up while speaking and turns off automatically when sent.',
-        f2Title: 'Uninterrupted On-Device AI',
-        f2Desc: 'Powered by WhisperKit on Apple Silicon. Never cuts off mid-sentence and never sends audio to the cloud.',
+        f2Title: 'Uninterrupted Offline Speech',
+        f2Desc: 'Runs 100% locally inside your Mac. Your voice never leaves your device and is never used for training.',
         f3Title: 'Caps to Send, Shift to Edit',
         f3Desc: 'Auto-submit by default, or press Shift anytime to paste into the input box without hitting Enter.',
         sampleText: 'Check why this build failed and fix the bug cleanly!'

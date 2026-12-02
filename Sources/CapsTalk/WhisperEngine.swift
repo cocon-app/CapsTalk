@@ -5,20 +5,22 @@ import WhisperKit
 enum WhisperModelState: Equatable {
     case idle
     case loading(String)
-    case ready(String)
+    case ready
     case failed(String)
 
     var statusLabel: String {
         switch self {
-        case .idle: return "モデル未読み込み"
+        case .idle: return "準備中…"
         case let .loading(msg): return msg
-        case let .ready(name): return "準備完了 (\(name))"
+        case .ready: return "準備OK"
         case let .failed(err): return "エラー: \(err)"
         }
     }
 }
 
 final class WhisperEngine {
+    static let defaultModelID = "openai_whisper-small"
+
     var onStateChange: ((WhisperModelState) -> Void)?
     var onAudioLevel: ((Float) -> Void)?
 
@@ -59,21 +61,21 @@ final class WhisperEngine {
         }
     }
 
-    func prepareModel(_ preset: WhisperModelPreset) {
-        if loadedModelName == preset.rawValue, whisperKit != nil {
-            state = .ready(preset.displayName)
+    func prepareModel() {
+        if whisperKit != nil {
+            state = .ready
             return
         }
 
         loadTask?.cancel()
         whisperKit = nil
         loadedModelName = nil
-        state = .loading("モデルを準備中（初回はダウンロードされます）…")
+        state = .loading("準備中…")
 
         loadTask = Task { [weak self] in
             do {
                 let config = WhisperKitConfig(
-                    model: preset.rawValue,
+                    model: Self.defaultModelID,
                     verbose: false,
                     prewarm: true,
                     load: true,
@@ -82,8 +84,8 @@ final class WhisperEngine {
                 let pipe = try await WhisperKit(config)
                 guard !Task.isCancelled else { return }
                 self?.whisperKit = pipe
-                self?.loadedModelName = preset.rawValue
-                self?.state = .ready(preset.displayName)
+                self?.loadedModelName = Self.defaultModelID
+                self?.state = .ready
             } catch {
                 guard !Task.isCancelled else { return }
                 self?.state = .failed(error.localizedDescription)
@@ -100,7 +102,7 @@ final class WhisperEngine {
         }
 
         guard whisperKit != nil else {
-            return "WhisperKit モデルを準備中です…少しお待ちください"
+            return "準備中です…あと少しお待ちください"
         }
 
         sampleLock.lock()

@@ -115,15 +115,7 @@ private struct PopCheckmark: View {
 private struct HUDContentView: View {
     @ObservedObject var state: HUDState
 
-    private var accentColor: Color {
-        AppSettings.shared.hudAccent == .green
-            ? Color(red: 0.22, green: 0.92, blue: 0.45)
-            : Color.red
-    }
-
-    private var isBottom: Bool {
-        AppSettings.shared.hudPosition == .bottom
-    }
+    private let accentColor = Color(red: 0.22, green: 0.92, blue: 0.45)
 
     var body: some View {
         Group {
@@ -198,7 +190,7 @@ private struct HUDContentView: View {
         }
         .fixedSize(horizontal: true, vertical: true)
         .scaleEffect(state.visible ? 1.0 : 0.9)
-        .offset(y: state.visible ? 0 : (isBottom ? 10 : -10))
+        .offset(y: state.visible ? 0 : 10)
         .opacity(state.visible ? 1.0 : 0.0)
         .animation(.spring(response: 0.24, dampingFraction: 0.74), value: state.visible)
         .animation(.spring(response: 0.22, dampingFraction: 0.8), value: state.phase)
@@ -311,13 +303,7 @@ final class RecordingHUD {
         if let screen = NSScreen.main ?? NSScreen.screens.first {
             let visible = screen.visibleFrame
             let x = visible.midX - panel.frame.width / 2
-            let y: CGFloat
-            switch AppSettings.shared.hudPosition {
-            case .bottom:
-                y = visible.minY + 6
-            case .top:
-                y = visible.maxY - panel.frame.height - 6
-            }
+            let y = visible.minY + 6
             panel.setFrameOrigin(NSPoint(x: x, y: y))
         }
 
